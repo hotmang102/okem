@@ -2003,7 +2003,7 @@ static void HPShowKeyEntry(void) {
         NSMutableURLRequest *req = [NSMutableURLRequest requestWithURL:url]; req.HTTPMethod = @"POST"; req.timeoutInterval = 15;
         [req setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
         req.HTTPBody = [NSJSONSerialization dataWithJSONObject:@{@"key":key, @"device_id":HPDeviceID()} options:0 error:nil];
-        [[[NSURLSession sharedSession] dataTaskWithRequest:req completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+        [[NSURLSession sharedSession] dataTaskWithRequest:req completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
             NSDictionary *j = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
             dispatch_async(dispatch_get_main_queue(), ^{
                 if ([j[@"ok"] boolValue]) {
