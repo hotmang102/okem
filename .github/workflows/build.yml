@@ -35,6 +35,7 @@ jobs:
         run: |
           rm -rf "$HOME/theos/sdks"
           git clone --depth 1 https://github.com/theos/sdks.git "$HOME/theos/sdks"
+          ls -la "$HOME/theos/sdks"
 
       - name: Build dylib
         run: |
@@ -45,9 +46,22 @@ jobs:
       - name: Collect dylib
         if: success()
         run: |
+          set -e
           mkdir -p out
-          find .theos -name "huypham.dylib" -not -path "*/obj/*" -exec cp {} out/ \;
-          test -s out/huypham.dylib
+
+          echo "Searching for dylib..."
+          find . -type f -name "*.dylib" -print
+
+          DYLIB=$(find . -type f -name "huypham.dylib" -print -quit)
+
+          if [ -z "$DYLIB" ]; then
+            echo "::error::Cannot find huypham.dylib"
+            echo "Available dylib files:"
+            find . -type f -name "*.dylib" -print
+            exit 1
+          fi
+
+          cp "$DYLIB" out/huypham.dylib
           ls -lh out/huypham.dylib
           otool -L out/huypham.dylib
 
