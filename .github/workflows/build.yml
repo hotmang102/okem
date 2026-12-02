@@ -1,24 +1,62 @@
-name: Build dylib
-on: workflow_dispatch
+name: Build HuyPham Tool
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
 jobs:
   build:
-    runs-on: macos-latest
+    name: Build iOS tweak
+    runs-on: macos-14
     steps:
-      - uses: actions/checkout@v4
-      - name: Cai Theos
+      - name: Checkout source
+        uses: actions/checkout@v5
+
+      - name: Install build tools
+        run: brew install ldid dpkg
+
+      - name: Install Theos
         run: |
-          brew install ldid make
-          git clone --recursive https://github.com/theos/theos.git $HOME/theos
-          echo "THEOS=$HOME/theos" >> $GITHUB_ENV
-      - name: Build
+          git clone --depth 1 --recursive https://github.com/theos/theos.git "$HOME/theos"
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+          echo "$HOME/theos/bin" >> "$GITHUB_PATH"
+
+      - name: Install iOS SDKs
+        run: git clone --depth 1 https://github.com/theos/sdks.git "$HOME/theos/sdks"
+
+      - name: Build dylib
         run: |
-          export THEOS=$HOME/theos
-          gmake clean && gmake
+          set -o pipefail
+          gmake clean
+          gmake 2>&1 | tee build.log
+
+      - name: Collect dylib
+        if: success()
+        run: |
           mkdir -p out
-          find .theos -name "huypham.dylib" -not -path "*/arm64/*" -exec cp {} out/ \;
-          ls -la out
+          find .theos -name "huypham.dylib" -not -path "*/obj/*" -exec cp {} out/ \;
+          test -s out/huypham.dylib
+          ls -lh out/huypham.dylib
           otool -L out/huypham.dylib
-      - uses: actions/upload-artifact@v4
+
+      - name: Upload build artifact
+        if: success()
+        uses: actions/upload-artifact@v6
         with:
-          name: huypham-dylib
+          name: HuyPhamTool-dylib
           path: out/huypham.dylib
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: HuyPhamTool-build-log
+          path: build.log
+          if-no-files-found: ignore
+          retention-days: 7
