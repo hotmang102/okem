@@ -19,7 +19,11 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Install build tools
-        run: brew install ldid dpkg
+        run: |
+          brew install ldid dpkg make
+          echo "$(brew --prefix make)/libexec/gnubin" >> "$GITHUB_PATH"
+          echo "$(brew --prefix)/bin" >> "$GITHUB_PATH"
+          make --version
 
       - name: Install Theos
         run: |
@@ -31,13 +35,12 @@ jobs:
         run: |
           rm -rf "$HOME/theos/sdks"
           git clone --depth 1 https://github.com/theos/sdks.git "$HOME/theos/sdks"
-          ls -la "$HOME/theos/sdks"
 
       - name: Build dylib
         run: |
           set -o pipefail
-          gmake clean
-          gmake 2>&1 | tee build.log
+          make clean
+          make 2>&1 | tee build.log
 
       - name: Collect dylib
         if: success()
